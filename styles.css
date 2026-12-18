@@ -1,0 +1,575 @@
+/* ==========================================================================
+   Melo — Simulazione Fisica Interattiva
+   Botanical Studio Aesthetic: warm translucent alabaster surfaces, crisp
+   organic typography, tactile micro-interactions, full-bleed canvas stage.
+   ========================================================================== */
+
+:root {
+  --surface: rgba(252, 249, 241, 0.84);
+  --surface-strong: rgba(253, 250, 243, 0.94);
+  --surface-hover: rgba(244, 237, 223, 0.96);
+  --ink: #242b21;
+  --ink-muted: #5a6555;
+  --ink-subtle: #7c8676;
+  --border: rgba(54, 68, 48, 0.14);
+  --border-strong: rgba(54, 68, 48, 0.24);
+  --accent: #b94828;
+  --accent-soft: rgba(185, 72, 40, 0.12);
+  --leaf: #4d7c32;
+  --leaf-soft: rgba(77, 124, 50, 0.14);
+  --shadow-sm: 0 4px 16px rgba(32, 42, 26, 0.09);
+  --shadow-md: 0 12px 32px rgba(28, 38, 22, 0.14);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #8fb8d8;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Full-bleed physics stage */
+#stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#orchard-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Shared translucent botanical glass surface */
+.glass-panel {
+  background: var(--surface);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Top Bar: Title + Live Telemetry + Drawer Toggle */
+.top-bar {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.brand-card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+}
+
+.brand-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.brand-subtitle {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
+}
+
+.telemetry-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+.telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.telemetry-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-subtle);
+}
+
+.telemetry-value {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top-Right Controls */
+.top-actions {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.icon-pill-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.icon-pill-btn:active {
+  transform: translateY(0);
+}
+
+.icon-pill-btn.active {
+  background: var(--ink);
+  color: #fcf9f2;
+  border-color: var(--ink);
+}
+
+.icon-pill-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.icon-pill-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* X-Ray Strain Legend */
+.xray-legend {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--ink);
+  z-index: 18;
+}
+
+.xray-legend.visible {
+  display: inline-flex;
+}
+
+.strain-bar {
+  width: 78px;
+  height: 7px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #2d9e48 0%, #eab308 55%, #dc2626 100%);
+}
+
+/* Floating Bottom Dock */
+.dock-wrapper {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.interaction-hint {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 38, 27, 0.72);
+  backdrop-filter: blur(8px);
+  color: #f7f4ec;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Contextual Sub-bar (Projectiles or Animal Species) */
+.sub-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-pill);
+  pointer-events: auto;
+  animation: popIn 0.16s ease-out;
+}
+
+.sub-bar.visible {
+  display: inline-flex;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.chip-btn:hover {
+  background: rgba(54, 68, 48, 0.08);
+}
+
+.chip-btn.active {
+  background: var(--accent);
+  color: #fffaf5;
+}
+
+.chip-mass {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  opacity: 0.76;
+}
+
+/* Main Tool Dock */
+.tool-dock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 20px;
+  box-shadow: var(--shadow-md);
+  overflow-x: auto;
+  max-width: calc(100vw - 24px);
+}
+
+.dock-divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.81rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.dock-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.dock-btn:hover {
+  background: rgba(54, 68, 48, 0.08);
+}
+
+.dock-btn:active {
+  transform: scale(0.97);
+}
+
+.dock-btn.active {
+  background: var(--leaf);
+  color: #faf9f2;
+}
+
+.dock-btn.accent-action {
+  color: var(--accent);
+}
+
+.dock-btn.accent-action:hover {
+  background: var(--accent-soft);
+}
+
+.dock-btn.compact-mono {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0 11px;
+}
+
+/* Collapsible Physics Parameters Drawer */
+.physics-drawer {
+  position: fixed;
+  top: 68px;
+  right: 16px;
+  width: 300px;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  z-index: 30;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.physics-drawer.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.drawer-close {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.drawer-close:hover {
+  background: rgba(54, 68, 48, 0.08);
+  color: var(--ink);
+}
+
+.param-group {
+  margin-bottom: 13px;
+}
+
+.param-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+}
+
+.param-label-row label {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.param-val {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(54, 68, 48, 0.16);
+  accent-color: var(--leaf);
+  cursor: pointer;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.toggle-row input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--leaf);
+  cursor: pointer;
+}
+
+.drawer-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.secondary-btn {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.secondary-btn:hover {
+  background: rgba(54, 68, 48, 0.08);
+}
+
+/* Responsive adjustments */
+@media (max-width: 960px) {
+  .telemetry-strip {
+    display: none;
+  }
+  .brand-card {
+    padding: 8px 13px;
+  }
+  .dock-btn .btn-label {
+    display: none;
+  }
+  .dock-btn {
+    padding: 0 11px;
+  }
+  .interaction-hint {
+    font-size: 0.7rem;
+    max-width: 92vw;
+  }
+}
+
+@media (max-width: 560px) {
+  .top-bar {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+  .icon-pill-btn .btn-label {
+    display: none;
+  }
+  .icon-pill-btn {
+    padding: 0 11px;
+  }
+  .physics-drawer {
+    width: calc(100vw - 20px);
+    right: 10px;
+    top: 58px;
+  }
+  .sub-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+  }
+}

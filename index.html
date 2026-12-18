@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Melo — Simulazione Fisica Interattiva</title>
+  <meta
+    name="description"
+    content="Simulazione interattiva di un melo governata dalla fisica XPBD: gravità, massa, inerzia, elasticità del legno, collisioni, propagazione degli urti e carico dinamico degli animali."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main id="stage" aria-label="Simulazione fisica interattiva del melo">
+    <canvas id="orchard-canvas"></canvas>
+
+    <!-- Top Header & Live Physics Telemetry -->
+    <header class="top-bar">
+      <div class="brand-card glass-panel">
+        <div class="brand-title-group">
+          <h1 class="brand-title">Melo Fisico</h1>
+          <span class="brand-subtitle">Dinamica elastica XPBD · Carichi &amp; Collisioni</span>
+        </div>
+
+        <div class="telemetry-strip" aria-label="Telemetria fisica in tempo reale">
+          <div class="telemetry-item">
+            <span class="telemetry-label">Mele</span>
+            <span class="telemetry-value" id="stat-apples">34/34</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Foglie</span>
+            <span class="telemetry-value" id="stat-leaves">400</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Animali</span>
+            <span class="telemetry-value" id="stat-animals">2</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Carico</span>
+            <span class="telemetry-value" id="stat-load">0.0 N</span>
+          </div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">Energia</span>
+            <span class="telemetry-value" id="stat-energy">0.0 J</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button
+          id="btn-xray"
+          class="icon-pill-btn"
+          type="button"
+          aria-pressed="false"
+          title="Mostra tensione flessionale, vettori di velocità, carichi e tensione piccioli (X)"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span class="btn-label">Ispezione Fisica</span>
+        </button>
+
+        <button
+          id="btn-params"
+          class="icon-pill-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="physics-drawer"
+          title="Apri parametri del motore fisico"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14" />
+            <line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" />
+            <line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" />
+            <line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span class="btn-label">Parametri</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Physics X-Ray Strain Legend -->
+    <div id="xray-legend" class="xray-legend glass-panel" role="status">
+      <span>Sforzo flessionale legno:</span>
+      <span class="strain-bar" aria-hidden="true"></span>
+      <span>Basso → Alto · Frecce arancioni = peso animali (N)</span>
+    </div>
+
+    <!-- Collapsible Physics Parameters Drawer -->
+    <aside id="physics-drawer" class="physics-drawer" aria-label="Parametri fisici">
+      <div class="drawer-header">
+        <h2 class="drawer-title">Parametri Fisici</h2>
+        <button id="btn-close-drawer" class="drawer-close" type="button" aria-label="Chiudi pannello">&times;</button>
+      </div>
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <label for="slider-gravity">Gravità (g)</label>
+          <span class="param-val" id="val-gravity">9.81 m/s²</span>
+        </div>
+        <input id="slider-gravity" type="range" min="1.60" max="22.00" step="0.01" value="9.81" />
+      </div>
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <label for="slider-stiffness">Elasticità / Rigidezza Legno</label>
+          <span class="param-val" id="val-stiffness">100%</span>
+        </div>
+        <input id="slider-stiffness" type="range" min="0.35" max="2.1" step="0.05" value="1.0" />
+      </div>
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <label for="slider-damping">Smorzamento Interno</label>
+          <span class="param-val" id="val-damping">100%</span>
+        </div>
+        <input id="slider-damping" type="range" min="0.25" max="2.4" step="0.05" value="1.0" />
+      </div>
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <label for="slider-stems">Tenuta Piccioli Mele</label>
+          <span class="param-val" id="val-stems">100%</span>
+        </div>
+        <input id="slider-stems" type="range" min="0.35" max="2.2" step="0.05" value="1.0" />
+      </div>
+
+      <div class="param-group">
+        <div class="param-label-row">
+          <label for="slider-wind">Vento Ambientale</label>
+          <span class="param-val" id="val-wind">18%</span>
+        </div>
+        <input id="slider-wind" type="range" min="0" max="1" step="0.02" value="0.18" />
+      </div>
+
+      <div class="toggle-row">
+        <label for="chk-auto-animals">Ecosistema Animali Autonomo</label>
+        <input id="chk-auto-animals" type="checkbox" checked />
+      </div>
+
+      <div class="toggle-row">
+        <label for="chk-audio">Audio Procedurale (Foley)</label>
+        <input id="chk-audio" type="checkbox" checked />
+      </div>
+
+      <div class="drawer-footer">
+        <button id="btn-new-tree" class="secondary-btn" type="button">Nuovo Albero</button>
+        <button id="btn-clear-animals" class="secondary-btn" type="button">Allontana Animali</button>
+        <button id="btn-regrow" class="secondary-btn" type="button">Rigenera Frutti</button>
+        <button id="btn-defaults" class="secondary-btn" type="button">Valori Default</button>
+      </div>
+    </aside>
+
+    <!-- Bottom Interactive Dock -->
+    <nav class="dock-wrapper" aria-label="Strumenti di interazione">
+      <div id="interaction-hint" class="interaction-hint">
+        Trascina tronco o rami per scuotere il melo · Spazio per una scossa rapida
+      </div>
+
+      <!-- Contextual Projectile Picker -->
+      <div id="sub-projectile" class="sub-bar glass-panel" role="group" aria-label="Scegli oggetto da lanciare">
+        <button class="chip-btn active" type="button" data-projectile="stone">
+          Sasso <span class="chip-mass">2.4 kg</span>
+        </button>
+        <button class="chip-btn" type="button" data-projectile="ball">
+          Palla Elastica <span class="chip-mass">1.4 kg · e=0.85</span>
+        </button>
+        <button class="chip-btn" type="button" data-projectile="log">
+          Ceppo Pesante <span class="chip-mass">9.2 kg</span>
+        </button>
+        <button class="chip-btn" type="button" data-projectile="pinecone">
+          Raffica Pigne <span class="chip-mass">3×0.8 kg</span>
+        </button>
+      </div>
+
+      <!-- Contextual Animal Spawner -->
+      <div id="sub-animal" class="sub-bar glass-panel" role="group" aria-label="Scegli animale">
+        <button class="chip-btn" type="button" data-species="robin">
+          Pettirosso <span class="chip-mass">0.3 kg</span>
+        </button>
+        <button class="chip-btn" type="button" data-species="crow">
+          Corvo <span class="chip-mass">1.9 kg</span>
+        </button>
+        <button class="chip-btn active" type="button" data-species="squirrel">
+          Scoiattolo <span class="chip-mass">1.3 kg</span>
+        </button>
+        <button class="chip-btn" type="button" data-species="cat">
+          Gatto <span class="chip-mass">5.4 kg</span>
+        </button>
+      </div>
+
+      <!-- Main Tool Dock -->
+      <div class="tool-dock glass-panel">
+        <button class="dock-btn active" type="button" data-tool="grab" aria-pressed="true" title="Afferra e scuoti tronco o rami (1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+            <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+            <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+          </svg>
+          <span class="btn-label">Scuoti</span>
+        </button>
+
+        <button class="dock-btn" type="button" data-tool="throw" aria-pressed="false" title="Lancia oggetti contro l'albero (2)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m14.31 8 5.74 9.94" />
+            <path d="M9.69 8h11.48" />
+            <path d="m7.38 12 5.74-9.94" />
+          </svg>
+          <span class="btn-label">Lancia</span>
+        </button>
+
+        <button class="dock-btn" type="button" data-tool="wind" aria-pressed="false" title="Crea correnti di vento (3)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+            <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+            <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+          </svg>
+          <span class="btn-label">Vento</span>
+        </button>
+
+        <button class="dock-btn" type="button" data-tool="animal" aria-pressed="false" title="Aggiungi animali sui rami (4)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 7h.01" />
+            <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
+            <path d="m20 7 2 .5-2 .5" />
+            <path d="M10 18v3" />
+            <path d="M14 17.75V21" />
+          </svg>
+          <span class="btn-label">Animali</span>
+        </button>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <button id="btn-shake" class="dock-btn accent-action" type="button" title="Dai una scossa secca al tronco (Spazio)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12h2" />
+            <path d="M20 12h2" />
+            <path d="M6 8v8" />
+            <path d="M18 8v8" />
+            <path d="M12 4v16" />
+          </svg>
+          <span class="btn-label">Scossa</span>
+        </button>
+
+        <button id="btn-gust" class="dock-btn accent-action" type="button" title="Scatena una raffica di vento (G)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+          </svg>
+          <span class="btn-label">Raffica</span>
+        </button>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <button id="btn-speed" class="dock-btn compact-mono" type="button" title="Cambia velocità (1× / 0.5× / 0.25× rallentatore)">
+          1×
+        </button>
+
+        <button id="btn-pause" class="dock-btn" type="button" title="Pausa / Riprendi simulazione (P)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" />
+            <rect x="14" y="4" width="4" height="16" />
+          </svg>
+          <span class="btn-label">Pausa</span>
+        </button>
+
+        <button id="btn-step" class="dock-btn" type="button" disabled title="Avanza di un fotogramma (solo in pausa)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 4 15 12 5 20 5 4" />
+            <line x1="19" y1="5" x2="19" y2="19" />
+          </svg>
+        </button>
+
+        <button id="btn-reset" class="dock-btn" type="button" title="Ripristina l'albero e pulisci il prato">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
